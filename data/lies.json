@@ -1,0 +1,4 @@
+[
+  { "appearsOnDay": 3, "targetDay": 1, "type": "torn" },
+  { "appearsOnDay": 3, "targetDay": 2, "type": "delta", "field": "fed", "delta": -1 }
+]

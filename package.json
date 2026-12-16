@@ -5,7 +5,8 @@
     "lint": "eslint .",
     "test": "node --test",
     "test:hooks": "sh .claude/hooks/pre-tool-guard.test.sh",
-    "gate": "sh scripts/gate.sh"
+    "gate": "sh scripts/gate.sh",
+    "dev": "python3 -m http.server 8000"
   },
   "description": "Веб-прототип гри «Свиноферма» (point-and-click, газлайтнінг, культ)",
   "devDependencies": {
