@@ -117,3 +117,20 @@ test("resolveEvent не змінює переданий стан", () => {
 test("resolveEvent з невідомим choice кидає помилку", () => {
   assert.throws(() => resolveEvent(makeState(), event, "run"));
 });
+
+test("resolveEvent поза фазою night кидає помилку і не змінює стан", () => {
+  for (const phase of ["day", "write", "morning"]) {
+    const before = makeState({ phase });
+    const copy = structuredClone(before);
+    assert.throws(() => resolveEvent(before, event, "ignore"), undefined, phase);
+    assert.deepEqual(before, copy, phase);
+  }
+});
+
+test("повторний resolveEvent тієї ж події кидає помилку і не вбиває другу свиню", () => {
+  const once = resolveEvent(makeState(), event, "ignore");
+  const copy = structuredClone(once);
+  assert.throws(() => resolveEvent(once, event, "ignore"));
+  assert.deepEqual(once, copy);
+  assert.equal(aliveIds(once).length, 4);
+});

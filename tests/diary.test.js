@@ -165,3 +165,23 @@ test("formatEntry вирваної сторінки без цифр і нота�
   const lines = formatEntry({ day: 1, fed: 5, pigs: 5, note: "секрет", torn: true });
   assert.deepEqual(lines, ["День 1", "Сторінку вирвано."]);
 });
+
+const deltaFed = (delta) => [{ appearsOnDay: 1, targetDay: 1, type: "delta", field: "fed", delta }];
+const deltaPigs = (delta) => [
+  { appearsOnDay: 1, targetDay: 1, type: "delta", field: "pigs", delta },
+];
+
+test("delta fed -1 при записаному fed 0 показує 1, а не -1", () => {
+  const state = makeState({ diary: [entry(1, 0, 5)] });
+  assert.equal(readEntry(state, 1, deltaFed(-1)).fed, 1);
+});
+
+test("delta fed +1 при fed рівному pigs показує pigs - 1", () => {
+  const state = makeState({ diary: [entry(1, 5, 5)] });
+  assert.equal(readEntry(state, 1, deltaFed(1)).fed, 4);
+});
+
+test("delta pigs -1 при pigs 0 показує 1", () => {
+  const state = makeState({ diary: [entry(1, 0, 0)] });
+  assert.equal(readEntry(state, 1, deltaPigs(-1)).pigs, 1);
+});

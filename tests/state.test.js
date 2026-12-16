@@ -98,3 +98,11 @@ test("load зіпсованого запису повертає null", () => {
   storage.setItem(SAVE_KEY, "{зламано");
   assert.equal(load(storage), null);
 });
+
+test("deserialize повертає null, якщо бракує будь-якого ключа стану", () => {
+  for (const key of ["phase", "energy", "tired", "knowledge", "diaryEdits", "choices"]) {
+    const broken = createState(pigsData);
+    delete broken[key];
+    assert.equal(deserialize(JSON.stringify(broken)), null, key);
+  }
+});

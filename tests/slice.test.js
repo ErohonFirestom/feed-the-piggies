@@ -139,3 +139,14 @@ test("після дня 3 зріз закінчується: день SLICE_DAYS
   assert.equal(state.day, SLICE_DAYS + 1);
   assert.equal(state.phase, "end");
 });
+
+test("день 2 без жодної нагодованої свині: вранці дня 3 щоденник не показує мінус", () => {
+  let state = createState(pigsData);
+  state = playDay(state, { feedCount: 5 });
+  state = playDay(state, { feedCount: 0, choice: "intervene" });
+  assert.equal(state.day, 3);
+  const lines = formatEntry(readEntry(state, 2, lies));
+  assert.ok(!lines.some((line) => line.includes("-")), lines.join(" | "));
+  assert.ok(lines.includes("Нагодував свиней: 1"), lines.join(" | "));
+  assert.equal(state.diary[1].fed, 0);
+});
