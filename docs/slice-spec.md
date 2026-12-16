@@ -1,0 +1,120 @@
+# Специфікація вертикального зрізу
+
+<!-- verified-against: 2026-12-16; describes: src/ data/ index.html -->
+
+Контракт для tester, developer і reviewer. Дизайн: `docs/gdd-core.md`, розділ «Вертикальний зріз».
+Мета зрізу: 3 дні і 1 нічна подія, квадратики замість графіки. Питання: чи стає гравцю моторошно, коли щоденник змінюється?
+
+## Відхилення від GDD (рішення оркестратора)
+- Перша брехня з'являється **вранці дня 3**, як у плані зрізу. Тому чесні дні 1 і 2, а не 1–3.
+- Нічна подія «Звук із хліва» стається в ніч дня 2. У GDD вона йде з пулу з 5-го дня; у зрізі вона ключова, бо днів лише 3.
+- Імена свиней і тексти — заглушки з `TODO:`. Власник ще не вирішив.
+
+## Файли
+```
+index.html        сторінка гри (корінь репо, для GitHub Pages)
+style.css         прості стилі: квадратики, панелі
+src/config.js     константи
+src/state.js      стан світу, серіалізація, збереження
+src/pigs.js       свині: годування, голод
+src/diary.js      щоденник: запис, правки, читання, текст
+src/night.js      нічні події
+src/day.js        перехід дня, кінець зрізу
+src/main.js       єдиний модуль з DOM: рендер і кліки; без тестів
+data/pigs.json    свині-заглушки
+data/events.json  нічні події
+data/lies.json    заскриптовані правки щоденника
+```
+Логічні модулі (усі в `src/`, крім `main.js`) **не чіпають DOM, `window`, `localStorage`, `Math.random`, `Date`**.
+Дані приходять параметрами: `main.js` читає JSON через `fetch`, тести — через `fs`.
+
+Усі дії — **чисті функції**: повертають новий стан і не змінюють переданий (`structuredClone` всередині).
+
+## src/config.js
+```js
+export const DAY_ENERGY = 5;      // дій за день
+export const TIRED_ENERGY = 3;    // дій після втручання вночі
+export const HUNGER_MAX = 3;      // голод не росте вище
+export const SLICE_DAYS = 3;
+export const SAVE_KEY = "piggies-save-v1";
+```
+
+## Стан
+```js
+{
+  day: 1,                 // 1..SLICE_DAYS, після кінця зрізу SLICE_DAYS + 1
+  phase: "morning",       // "morning" | "day" | "night" | "write" | "end"
+  energy: DAY_ENERGY,
+  tired: false,           // true → наступного дня energy = TIRED_ENERGY
+  knowledge: 0,
+  pigs: [{ id, name, hunger: 0, alive: true, fedToday: false }],
+  diary: [],              // оригінальні записи гравця, ніколи не змінюються
+  diaryEdits: [],         // динамічні правки (див. щоденник)
+  choices: {}             // { [eventId]: "intervene" | "ignore" }
+}
+```
+
+## src/state.js
+- `createState(pigsData)`: стан дня 1 у фазі `"morning"`. `pigsData` — масив `{id, name}`.
+- `serialize(state)` → рядок JSON. `deserialize(text)` → стан або `null`, якщо текст не JSON або в ньому нема `day`, `pigs` чи `diary`.
+- `save(state, storage)`: `storage.setItem(SAVE_KEY, serialize(state))`.
+- `load(storage)` → стан або `null`, якщо запису немає чи він зіпсований. `storage` — будь-що з `getItem` і `setItem`.
+
+## src/pigs.js
+- `alivePigs(state)` → масив живих свиней.
+- `feedPig(state, pigId)` → `{ state, ok }`. Годувати можна лише у фазі `"day"` живу свиню, яку сьогодні ще не годували, і лише при `energy > 0`. Годування: `fedToday = true`, `hunger = 0`, `energy - 1`. Якщо годувати не можна: `ok: false`, повертається той самий об'єкт стану.
+- `applyHunger(state)` → новий стан: кожна жива негодована свиня `hunger + 1` (не вище `HUNGER_MAX`), у всіх `fedToday = false`.
+
+## src/diary.js
+Запис: `{ day, fed, pigs, note }`, де `fed` — скільки свиней нагодовано сьогодні, `pigs` — скільки живих, `note` — текст гравця (можна `""`).
+
+Правка (однакова форма в `data/lies.json` і в `state.diaryEdits`):
+```js
+{ appearsOnDay, targetDay, type: "torn" }
+{ appearsOnDay, targetDay, type: "set",   field: "fed" | "pigs", value }
+{ appearsOnDay, targetDay, type: "delta", field: "fed" | "pigs", delta }
+```
+Правка діє, коли `state.day >= appearsOnDay`.
+
+- `writeEntry(state, note)` → новий стан з записом за `state.day`, якщо його ще немає. Повторний виклик того ж дня нічого не змінює.
+- `readEntry(state, day, lies)` → показаний запис `{ day, fed, pigs, note, torn }` або `null`, якщо запису немає. Застосовує діючі правки з `lies` і `state.diaryEdits` у такому порядку: `set`, потім `delta`, потім `torn`. Оригінал у `state.diary` не змінюється.
+- `formatEntry(shown)` → масив рядків українською:
+  - звичайний запис: `"День 2"`, `"Нагодував свиней: 5"`, `"У хліві свиней: 5"`, далі нотатка, якщо вона не порожня;
+  - вирвана сторінка: `"День 1"`, `"Сторінку вирвано."`, без цифр і нотатки.
+
+## src/night.js
+Подія з `data/events.json`:
+```json
+{ "id": "barn-sound", "night": 2, "title": "...", "text": "...",
+  "intervene": { "text": "...", "knowledge": 1 },
+  "ignore":    { "text": "..." } }
+```
+- `eventForNight(day, events)` → подія з `night === day` або `null`.
+- `resolveEvent(state, event, choice)` → новий стан; `choice` — `"intervene"` або `"ignore"`, інше дає `throw`. Записує `choices[event.id]`.
+  - `intervene`: `knowledge + event.intervene.knowledge`, `tired = true`.
+  - `ignore`: гине одна свиня (`alive = false`): жива з найбільшим `hunger`, при рівності перша у списку. Для **кожного** вже наявного запису щоденника додається правка `{ appearsOnDay: state.day + 1, targetDay: d, type: "set", field: "pigs", value: <живих після> }`. Щоденник «каже, що так і було».
+
+## src/day.js
+- `beginDay(state)` → фаза `"morning"` → `"day"`.
+- `endDay(state)` → фаза `"day"` → `"night"`.
+- `finishNight(state)` → фаза `"night"` → `"write"`.
+- `nextDay(state)` → з фази `"write"`: `applyHunger`, `day + 1`, `energy = tired ? TIRED_ENERGY : DAY_ENERGY`, `tired = false`, фаза `"morning"`. Якщо новий `day > SLICE_DAYS`, фаза `"end"`.
+- Кожен перехід з неправильної фази дає `throw`.
+
+## Дані
+- `data/pigs.json`: 5 свиней, `id` від `"p1"` до `"p5"`, імена-заглушки `"Свиня 1"`…`"Свиня 5"` (TODO: справжні імена від власника).
+- `data/lies.json`, перша брехня дня 3:
+  - `{ "appearsOnDay": 3, "targetDay": 1, "type": "torn" }`: вирвана сторінка, явна й навмисна;
+  - `{ "appearsOnDay": 3, "targetDay": 2, "type": "delta", "field": "fed", "delta": -1 }`: тонша правка.
+- `data/events.json`: одна подія `barn-sound`, `night: 2`, тексти-заглушки за GDD (вереск о 3-й ночі; втрутився — бачить укус; проігнорував — вранці свиней на одну менше).
+
+## UI (src/main.js, index.html, style.css)
+- Одна сцена ферми з квадратиками, по яких клікають: 5 свиней (рожеві, з ім'ям; що голодніша, то темніша; мертвої немає), щоденник (коричневий), ліжко (сіре, «завершити день»).
+- Над сценою: день, енергія.
+- Ранок: панель щоденника з учорашнім записом і кнопками «попередні записи», щоб перечитати будь-який старий. На день 1 замість запису текст «Щоденник порожній». Кнопка «До роботи» викликає `beginDay`.
+- День: клік по свині годує її. Клік по ліжку викликає `endDay`.
+- Ніч: якщо є подія, панель з текстом і двома кнопками; результат вибору показується текстом. Якщо події немає, «Тиха ніч».
+- Запис: поле нотатки, кнопка «Записати і спати» робить `writeEntry`, потім `nextDay`.
+- Кінець: «Кінець зрізу. Що ви помітили?» і кнопка «Нова гра».
+- Збереження в `localStorage` після кожної зміни стану. При старті гра завантажує збереження. Кнопка «Нова гра» є завжди.
+- Модулі через `<script type="module">`. Локально: `npm run dev` (`python3 -m http.server 8000`), бо `fetch` не працює з `file://`.
