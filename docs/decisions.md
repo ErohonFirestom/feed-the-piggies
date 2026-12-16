@@ -21,10 +21,10 @@
 Наслідки: немає кроків typecheck і build у gate; ігрову логіку треба тримати окремо від DOM, щоб її можна було тестувати в Node.
 
 ## ADR-002: хостинг — GitHub Pages
-Дата: 2026-12-16 · Status: proposed
+Дата: 2026-12-16 · Status: accepted
 Контекст: прототип має бути доступний за посиланням.
 Рішення: репозиторій на GitHub, сайт з гілки main через GitHub Pages.
-Репозиторій створено 2026-12-16, публічний: ErohonFirestom/feed-the-piggies. TODO: увімкнути Pages, коли з'явиться index.html, і перевести ADR в accepted.
+Репозиторій створено 2026-12-16, публічний: ErohonFirestom/feed-the-piggies. Pages увімкнено 2026-12-16 з кореня main: https://erohonfirestom.github.io/feed-the-piggies/
 
 ## ADR-003: у репозиторії лише витяг GDD
 Дата: 2026-12-16 · Status: accepted
