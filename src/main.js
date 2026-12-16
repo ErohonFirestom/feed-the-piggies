@@ -9,6 +9,7 @@ import { HUNGER_MAX } from "./config.js";
 const $ = (id) => document.getElementById(id);
 let data = null;
 let state = null;
+let diaryOpen = false; // перечитування щоденника вдень
 let viewedDay = null; // який запис щоденника відкрито на ранку
 
 async function fetchJson(name) {
@@ -50,11 +51,24 @@ function renderFarm() {
     square.onclick = () => update(feedPig(state, pig.id).state);
     farm.append(square);
   }
-  farm.append(el("button", { type: "button", className: "sq diary", textContent: "Щоденник", disabled: true }));
+  const diary = el("button", { type: "button", className: "sq diary", textContent: "Щоденник" });
+  diary.disabled = state.phase !== "day" || state.diary.length === 0;
+  diary.onclick = () => { diaryOpen = true; render(); };
+  farm.append(diary);
   const bed = el("button", { type: "button", className: "sq bed", textContent: "Ліжко" });
   bed.disabled = state.phase !== "day";
   bed.onclick = () => update(endDay(state));
   farm.append(bed);
+}
+
+function renderDiaryBrowser(panel) {
+  const days = state.diary.map((entry) => entry.day);
+  const shownDay = viewedDay ?? days[days.length - 1];
+  panel.append(...paragraphs(formatEntry(readEntry(state, shownDay, data.lies))));
+  for (const day of days) {
+    panel.append(button(`День ${day}`, () => { viewedDay = day; render(); }));
+  }
+  panel.append(el("p"), button("Закрити", () => { diaryOpen = false; viewedDay = null; render(); }));
 }
 
 function renderMorning(panel) {
@@ -80,6 +94,14 @@ function renderWrite(panel) {
   );
 }
 
+function choose(event, choice) {
+  try {
+    update(resolveEvent(state, event, choice));
+  } catch {
+    render(); // подія вже розв'язана: просто перемальовуємо
+  }
+}
+
 function renderNight(panel) {
   const event = eventForNight(state.day, data.events);
   const next = button("Ранок", () => update(nextDay(state)));
@@ -91,8 +113,8 @@ function renderNight(panel) {
   panel.append(el("p", { textContent: event.title }), el("p", { textContent: event.text }));
   if (!choice) {
     panel.append(
-      button("Піти подивитися", () => update(resolveEvent(state, event, "intervene"))),
-      button("Не вставати", () => update(resolveEvent(state, event, "ignore"))),
+      button("Піти подивитися", () => choose(event, "intervene")),
+      button("Не вставати", () => choose(event, "ignore")),
     );
     return;
   }
@@ -100,12 +122,14 @@ function renderNight(panel) {
 }
 
 function render() {
+  if (state.phase !== "day") diaryOpen = false;
   $("status").textContent =
     state.phase === "end" ? "Кінець" : `День ${state.day}  ·  Енергія ${state.energy}`;
   renderFarm();
   const panel = $("panel");
   panel.replaceChildren();
   if (state.phase === "morning") renderMorning(panel);
+  else if (state.phase === "day" && diaryOpen) renderDiaryBrowser(panel);
   else if (state.phase === "day") panel.append(el("p", { textContent: "Нагодуйте свиней. Коли закінчите, лягайте спати." }));
   else if (state.phase === "write") renderWrite(panel);
   else if (state.phase === "night") renderNight(panel);
@@ -113,6 +137,7 @@ function render() {
 }
 
 function newGame() {
+  diaryOpen = false;
   viewedDay = null;
   update(createState(data.pigs));
 }

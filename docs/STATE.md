@@ -20,8 +20,9 @@
 Запуск локально: `npm run dev`, далі http://localhost:8000 (`fetch` не працює з `file://`).
 
 ## Блокери
-- Немає. Репозиторій: https://github.com/ErohonFirestom/feed-the-piggies (публічний). GitHub Pages ще не ввімкнено. TODO: увімкнути, коли з'явиться `index.html` (ADR-002).
+- Немає. Репозиторій: https://github.com/ErohonFirestom/feed-the-piggies (публічний). GitHub Pages ще не ввімкнено. TODO: увімкнути Pages (ADR-002); `index.html` уже є.
 
 ## Відомі обмеження
 - `src/main.js` (DOM) без автотестів: перевірено вручну лише віддачу файлів сервером і логіку на тестах.
 - Знання (`knowledge`) на екрані не показується, графіка лише квадратики.
+- Недописана нотатка зникає після перезавантаження у фазі write (свідомо, nit з рев'ю).

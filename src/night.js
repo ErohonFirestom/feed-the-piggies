@@ -8,6 +8,8 @@ export function resolveEvent(state, event, choice) {
   if (choice !== "intervene" && choice !== "ignore") {
     throw new Error(`Невідомий вибір: ${choice}`);
   }
+  if (state.phase !== "night") throw new Error(`Подія можлива лише вночі, фаза: ${state.phase}`);
+  if (event.id in state.choices) throw new Error(`Подію ${event.id} уже розв'язано`);
   const next = structuredClone(state);
   next.choices[event.id] = choice;
   if (choice === "intervene") {

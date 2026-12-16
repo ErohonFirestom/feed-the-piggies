@@ -1,5 +1,9 @@
 import { DAY_ENERGY, SAVE_KEY } from "./config.js";
 
+const STATE_KEYS = [
+  "day", "phase", "energy", "tired", "knowledge", "pigs", "diary", "diaryEdits", "choices",
+];
+
 export function createState(pigsData) {
   return {
     day: 1,
@@ -32,7 +36,7 @@ export function deserialize(text) {
     return null;
   }
   if (parsed === null || typeof parsed !== "object") return null;
-  if (!("day" in parsed) || !("pigs" in parsed) || !("diary" in parsed)) return null;
+  if (!STATE_KEYS.every((key) => key in parsed)) return null;
   return parsed;
 }
 
