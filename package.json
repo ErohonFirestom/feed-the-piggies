@@ -1,0 +1,18 @@
+{
+  "name": "feed-the-piggies",
+  "version": "1.0.0",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:hooks": "sh .claude/hooks/pre-tool-guard.test.sh",
+    "gate": "sh scripts/gate.sh"
+  },
+  "description": "Веб-прототип гри «Свиноферма» (point-and-click, газлайтнінг, культ)",
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
+  },
+  "private": true,
+  "type": "module"
+}

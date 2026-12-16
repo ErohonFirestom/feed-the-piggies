@@ -1,0 +1,16 @@
+# Локальні файли Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/snapshots/
+
+# Секрети
+.env*
+!.env.example
+secrets/
+
+# Залежності та збірка
+node_modules/
+dist/
+
+# macOS
+.DS_Store
