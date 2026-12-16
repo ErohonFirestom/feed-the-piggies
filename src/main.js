@@ -19,6 +19,7 @@ async function fetchJson(name) {
 }
 
 function update(next) {
+  if (!state || next.phase !== state.phase) viewedDay = null; // кожна зміна фази закриває відкритий запис
   state = next;
   save(state, window.localStorage);
   render();
@@ -95,11 +96,11 @@ function renderWrite(panel) {
 }
 
 function choose(event, choice) {
-  try {
-    update(resolveEvent(state, event, choice));
-  } catch {
+  if (event.id in state.choices) {
     render(); // подія вже розв'язана: просто перемальовуємо
+    return;
   }
+  update(resolveEvent(state, event, choice));
 }
 
 function renderNight(panel) {
