@@ -185,3 +185,30 @@ test("delta pigs -1 при pigs 0 показує 1", () => {
   const state = makeState({ diary: [entry(1, 0, 0)] });
   assert.equal(readEntry(state, 1, deltaPigs(-1)).pigs, 1);
 });
+
+test("delta fed -1 при fed 1 показує 0: нуль допустима межа", () => {
+  const state = makeState({ diary: [entry(1, 1, 5)] });
+  assert.equal(readEntry(state, 1, deltaFed(-1)).fed, 0);
+});
+
+test("delta pigs застосовується раніше за delta fed, навіть якщо fed-правка перша в масиві", () => {
+  const lies = [...deltaFed(-1), ...deltaPigs(-2)];
+  const state = makeState({ diary: [entry(1, 5, 5)] });
+  const shown = readEntry(state, 1, lies);
+  assert.equal(shown.pigs, 3);
+  assert.equal(shown.fed, 3);
+});
+
+test("delta fed +1 при pigs 0 і fed 0: обидва варіанти поза межами, показує 0", () => {
+  const state = makeState({ diary: [entry(1, 0, 0)] });
+  assert.equal(readEntry(state, 1, deltaFed(1)).fed, 0);
+});
+
+test("delta fed +1 при показаному fed 7 і pigs 5: обидва варіанти поза межами, обмежує до 5", () => {
+  const lies = [
+    { appearsOnDay: 1, targetDay: 1, type: "set", field: "fed", value: 7 },
+    ...deltaFed(1),
+  ];
+  const state = makeState({ diary: [entry(1, 5, 5)] });
+  assert.equal(readEntry(state, 1, lies).fed, 5);
+});
