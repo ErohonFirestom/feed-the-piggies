@@ -5,7 +5,7 @@ import { createState } from "../src/state.js";
 import { feedPig, alivePigs } from "../src/pigs.js";
 import { writeEntry, readEntry, formatEntry } from "../src/diary.js";
 import { eventForNight, resolveEvent } from "../src/night.js";
-import { beginDay, endDay, finishNight, nextDay } from "../src/day.js";
+import { beginDay, endDay, goToSleep, nextDay } from "../src/day.js";
 import { DAY_ENERGY, TIRED_ENERGY, SLICE_DAYS } from "../src/config.js";
 
 const readJson = (name) =>
@@ -14,17 +14,18 @@ const pigsData = readJson("pigs.json");
 const lies = readJson("lies.json");
 const events = readJson("events.json");
 
-// Грає один день: годує feedCount свиней, на ніч застосовує подію (якщо є і задано вибір).
+// Грає один день: годує feedCount свиней, ввечері пише запис, лягає спати,
+// вночі застосовує подію (якщо є), потім nextDay.
 function playDay(start, { feedCount, choice, note = "" }) {
   let state = beginDay(start);
   for (const pig of alivePigs(state).slice(0, feedCount)) {
     state = feedPig(state, pig.id).state;
   }
   state = endDay(state);
+  state = writeEntry(state, note);
+  state = goToSleep(state);
   const event = eventForNight(state.day, events);
   if (event) state = resolveEvent(state, event, choice);
-  state = finishNight(state);
-  state = writeEntry(state, note);
   return nextDay(state);
 }
 
@@ -52,9 +53,21 @@ test("дні 1 і 2 читаються чесно: рівно те, що зап�
     note: "день один",
     torn: false,
   });
-  state = playDay(state, { feedCount: 4, choice: "intervene", note: "день два" });
-  assert.equal(state.day, 3);
-  assert.deepEqual(readEntry(state, 2, lies).fed, 4);
+  // День 2 перевіряємо у фазі night, до nextDay: брехня дня 3 ще не діє.
+  state = beginDay(state);
+  for (const pig of alivePigs(state).slice(0, 4)) {
+    state = feedPig(state, pig.id).state;
+  }
+  state = writeEntry(goToSleep(endDay(state)), "день два");
+  assert.equal(state.phase, "night");
+  assert.equal(state.day, 2);
+  assert.deepEqual(readEntry(state, 2, lies), {
+    day: 2,
+    fed: 4,
+    pigs: 5,
+    note: "день два",
+    torn: false,
+  });
 });
 
 test("чесний день 2 перед ніччю: запис дня 1 ще не торн", () => {
