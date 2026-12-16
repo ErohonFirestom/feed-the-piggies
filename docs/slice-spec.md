@@ -62,7 +62,7 @@ export const SAVE_KEY = "piggies-save-v1";
 
 ## src/pigs.js
 - `alivePigs(state)` → масив живих свиней.
-- `feedPig(state, pigId)` → `{ state, ok }`. Годувати можна лише у фазі `"day"` живу свиню, яку сьогодні ще не годували, і лише при `energy > 0`. Годування: `fedToday = true`, `hunger = 0`, `energy - 1`. Якщо годувати не можна: `ok: false`, повертається той самий об'єкт стану.
+- `feedPig(state, pigId)` → `{ state, ok }`. Годувати можна лише у фазі `"day"` живу свиню, яку сьогодні ще не годували, і лише при `energy > 0`. Годування: `fedToday = true`, `hunger = 0`, `energy - 1`. Якщо годувати не можна (зокрема при невідомому `pigId`): `ok: false`, повертається той самий об'єкт стану.
 - `applyHunger(state)` → новий стан: кожна жива негодована свиня `hunger + 1` (не вище `HUNGER_MAX`), у всіх `fedToday = false`.
 
 ## src/diary.js
