@@ -57,7 +57,7 @@ export const SAVE_KEY = "piggies-save-v1";
 
 ## src/state.js
 - `createState(pigsData)`: стан дня 1 у фазі `"morning"`. `pigsData` — масив `{id, name}`.
-- `serialize(state)` → рядок JSON. `deserialize(text)` → стан або `null`, якщо текст не JSON або в ньому нема `day`, `pigs` чи `diary`.
+- `serialize(state)` → рядок JSON. `deserialize(text)` → стан або `null`, якщо текст не JSON або в ньому бракує будь-якого ключа стану (`day`, `phase`, `energy`, `tired`, `knowledge`, `pigs`, `diary`, `diaryEdits`, `choices`).
 - `save(state, storage)`: `storage.setItem(SAVE_KEY, serialize(state))`.
 - `load(storage)` → стан або `null`, якщо запису немає чи він зіпсований. `storage` — будь-що з `getItem` і `setItem`.
 
@@ -77,6 +77,8 @@ export const SAVE_KEY = "piggies-save-v1";
 ```
 Правка діє, коли `state.day >= appearsOnDay`.
 
+**Брехня завжди правдоподібна:** `delta` дає `value + delta`. Якщо це виходить за межі (для `fed`: від 0 до показаного `pigs` того запису; для `pigs`: не менше 0), береться `value - delta`. Приклад: записано `fed: 0`, правка `-1` → показується `1`. Неможливих чисел («-1») щоденник не показує ніколи.
+
 - `writeEntry(state, note)` → новий стан з записом за `state.day`, якщо його ще немає. Повторний виклик того ж дня нічого не змінює.
 - `readEntry(state, day, lies)` → показаний запис `{ day, fed, pigs, note, torn }` або `null`, якщо запису немає. Застосовує діючі правки з `lies` і `state.diaryEdits` у такому порядку: `set`, потім `delta`, потім `torn`. Оригінал у `state.diary` не змінюється.
 - `formatEntry(shown)` → масив рядків українською:
@@ -91,7 +93,7 @@ export const SAVE_KEY = "piggies-save-v1";
   "ignore":    { "text": "..." } }
 ```
 - `eventForNight(day, events)` → подія з `night === day` або `null`.
-- `resolveEvent(state, event, choice)` → новий стан; `choice` — `"intervene"` або `"ignore"`, інше дає `throw`. Записує `choices[event.id]`.
+- `resolveEvent(state, event, choice)` → новий стан; `choice` — `"intervene"` або `"ignore"`, інше дає `throw`. Також `throw`, якщо фаза не `"night"` або `choices[event.id]` уже записано (подію не можна розв'язати двічі). Записує `choices[event.id]`.
   - `intervene`: `knowledge + event.intervene.knowledge`, `tired = true`.
   - `ignore`: гине одна свиня (`alive = false`): жива з найбільшим `hunger`, при рівності перша у списку. Для **кожного** вже наявного запису щоденника додається правка `{ appearsOnDay: state.day + 1, targetDay: d, type: "set", field: "pigs", value: <живих після> }`. Щоденник «каже, що так і було».
 
@@ -110,7 +112,7 @@ export const SAVE_KEY = "piggies-save-v1";
 - `data/events.json`: одна подія `barn-sound`, `night: 2`, тексти-заглушки за GDD (вереск о 3-й ночі; втрутився — бачить укус; проігнорував — вранці свиней на одну менше).
 
 ## UI (src/main.js, index.html, style.css)
-- Одна сцена ферми з квадратиками, по яких клікають: 5 свиней (рожеві, з ім'ям; що голодніша, то темніша; мертвої немає), щоденник (коричневий), ліжко (сіре, «завершити день»).
+- Одна сцена ферми з квадратиками, по яких клікають: 5 свиней (рожеві, з ім'ям; що голодніша, то темніша; мертвої немає), щоденник (коричневий; вдень клік відкриває перечитування старих записів через `readEntry`, без запису), ліжко (сіре, «завершити день»).
 - Над сценою: день, енергія.
 - Ранок: панель щоденника з учорашнім записом і кнопками «попередні записи», щоб перечитати будь-який старий. На день 1 замість запису текст «Щоденник порожній». Кнопка «До роботи» викликає `beginDay`.
 - День: клік по свині годує її. Клік по ліжку викликає `endDay`.
