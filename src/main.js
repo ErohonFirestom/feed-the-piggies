@@ -13,7 +13,8 @@ let data = null;
 let state = null;
 let diaryOpen = false; // перечитування щоденника вдень
 let viewedDay = null; // який запис щоденника відкрито на ранку
-let dayPanel = null; // панель дня: { kind: "bed", index } | { kind: "seller", outcome } | { kind: "pen" }
+let notice = null; // коротке повідомлення про відмову дії
+let dayPanel = null; // панель дня: { kind: "bed", index } | { kind: "seller", outcome }
 
 async function fetchJson(name) {
   const response = await fetch(`./data/${name}`);
@@ -24,6 +25,7 @@ async function fetchJson(name) {
 function update(next) {
   if (!state || next.phase !== state.phase) {
     viewedDay = null; // кожна зміна фази закриває відкритий запис
+    notice = null;
     dayPanel = null;
   }
   state = next;
@@ -46,19 +48,25 @@ function paragraphs(lines) {
   return lines.map((line) => el("p", { textContent: line }));
 }
 
-const SELLER_TEXTS = {
-  gives: ["Він киває і мовчки сипле тобі в долоню насіння. Зерна якісь не такі.", "Потім розрахуєшся."],
-  asks: ["Він вручає загорнутий пакунок. Теплий, наче щойно з печі.", "Залиш у хліві, за свинями."],
-  waiting: ["Він дивиться повз тебе.", "Пакунок усе ще в тебе."],
-  delivered: ["Ти лишив пакунок за свинями. У хліві стало тихо."],
-};
-
 function seedWord(type) {
   return type === "strange" ? "насіння продавця" : "насіння дядька";
 }
 
 function seedDays() {
   return Math.floor((state.seeds.clean + state.seeds.strange) / BEDS);
+}
+
+function foodDays() {
+  const pigs = alivePigs(state).length;
+  return pigs === 0 ? Infinity : Math.floor((state.food.clean + state.food.strange) / pigs);
+}
+
+// Чому дія не вдалася: порожня відповідь, якщо причина не в ресурсах.
+function refusalNotice(kind) {
+  if (state.energy <= 0) return "Немає сил.";
+  if (kind === "feed" && state.food.clean + state.food.strange <= 0) return "Немає корму.";
+  if (kind === "plant" && state.seeds.clean + state.seeds.strange <= 0) return "Немає насіння.";
+  return null;
 }
 
 function renderStatus() {
@@ -75,11 +83,13 @@ function renderStatus() {
     `Насіння продавця: ${state.seeds.strange}`,
   ];
   if (state.seller.package) parts.push("Пакунок");
-  if (seedDays() <= 2) parts.push(`Насіння на ${seedDays()} днів`);
+  if (seedDays() <= 2) parts.push(`Насіння на ${seedDays()} дн.`);
+  if (foodDays() <= 2) parts.push(`Корму на ${foodDays()} дн.`);
   status.textContent = parts.join("  ·  ");
 }
 
-function act(result) {
+function act(result, kind) {
+  notice = result.ok ? null : refusalNotice(kind);
   update(result.state);
 }
 
@@ -100,20 +110,25 @@ function renderFarm() {
   farm.replaceChildren();
   const canFeed = state.phase === "day";
   const pen = el("div", { className: "pen" });
-  if (canFeed && state.seller.package) {
-    pen.classList.add("with-package");
-    pen.onclick = () => { dayPanel = { kind: "pen" }; render(); };
-  }
   for (const pig of alivePigs(state)) {
     const square = el("button", { type: "button", className: "sq pig", textContent: pig.name });
     square.style.filter = `brightness(${1 - (0.5 * pig.hunger) / HUNGER_MAX})`;
     if (pig.odd) square.classList.add("odd");
     if (pig.fedToday) square.classList.add("fed");
     square.disabled = !canFeed || pig.fedToday || state.energy <= 0 || state.food.clean + state.food.strange <= 0;
-    square.onclick = (event) => { event.stopPropagation(); act(feedPig(state, pig.id)); };
+    square.onclick = (event) => { event.stopPropagation(); act(feedPig(state, pig.id), "feed"); };
     pen.append(square);
   }
   farm.append(pen);
+  if (canFeed && state.seller.package) {
+    const barn = button("Хлів: залишити пакунок", () => {
+      const result = deliverPackage(state);
+      dayPanel = result.ok ? { kind: "seller", outcome: result.outcome } : null;
+      act(result, "deliver");
+    });
+    barn.className = "sq road";
+    farm.append(barn);
+  }
   const garden = el("div", { className: "garden" });
   state.beds.forEach((_, index) => garden.append(renderBed(index)));
   farm.append(garden);
@@ -127,7 +142,7 @@ function renderFarm() {
       return;
     }
     dayPanel = { kind: "seller", outcome: result.outcome };
-    act(result);
+    act(result, "road");
   };
   farm.append(road);
   const diary = el("button", { type: "button", className: "sq diary", textContent: "Щоденник" });
@@ -152,7 +167,7 @@ function renderDayPanel(panel) {
         panel.append(button(`Посадити: ${seedWord(type)}`, () => {
           const result = plantBed(state, view.index, type);
           if (result.ok) dayPanel = null;
-          act(result);
+          act(result, "plant");
         }));
       }
       if (state.seeds.clean + state.seeds.strange <= 0) panel.append(el("p", { textContent: "Насіння нема." }));
@@ -162,30 +177,18 @@ function renderDayPanel(panel) {
       const harvest = (keep) => () => {
         const result = harvestBed(state, view.index, keep);
         if (result.ok) dayPanel = null;
-        act(result);
+        act(result, "harvest");
       };
       panel.append(button("Зібрати", harvest(false)), button("Лишити на насіння", harvest(true)));
     }
     return;
   }
   if (view?.kind === "seller") {
-    const lines = view.outcome ? SELLER_TEXTS[view.outcome] : ["Сил на дорогу в село не лишилось."];
+    const lines = view.outcome ? data.seller[view.outcome].split("\n") : ["Сил на дорогу в село не лишилось."];
     panel.append(...paragraphs(lines));
     return;
   }
-  if (view?.kind === "pen") {
-    if (state.seller.package) {
-      panel.append(
-        el("p", { textContent: "Свині збилися в куток і дивляться на пакунок." }),
-        button("Залишити пакунок", () => {
-          const result = deliverPackage(state);
-          dayPanel = result.ok ? { kind: "seller", outcome: result.outcome } : null;
-          act(result);
-        }),
-      );
-      return;
-    }
-  }
+  if (notice) panel.append(el("p", { textContent: notice }));
   panel.append(el("p", { textContent: "Нагодуйте свиней. Коли закінчите, лягайте спати." }));
 }
 
@@ -270,12 +273,13 @@ function newGame() {
 }
 
 async function start() {
-  const [pigs, lies, events] = await Promise.all([
+  const [pigs, lies, events, seller] = await Promise.all([
     fetchJson("pigs.json"),
     fetchJson("lies.json"),
     fetchJson("events.json"),
+    fetchJson("seller.json"),
   ]);
-  data = { pigs, lies, events };
+  data = { pigs, lies, events, seller };
   $("new-game").onclick = newGame;
   const saved = load(window.localStorage);
   if (saved) {

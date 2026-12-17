@@ -32,8 +32,7 @@ export function harvestBed(state, bedIndex, keepSeed) {
   const next = structuredClone(state);
   const type = next.beds[bedIndex].seed;
   if (keepSeed === true) {
-    next.food[type] += YIELD - 1;
-    next.seeds[type] += 1;
+    next.seeds[type] += 2; // вся грядка йде на насіння, їжі нема
   } else {
     next.food[type] += YIELD;
   }

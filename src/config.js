@@ -1,7 +1,7 @@
 export const DAY_ENERGY = 9; // дій за день
 export const TIRED_ENERGY = 6; // дій після втручання вночі
 export const HUNGER_MAX = 3; // голод не росте вище
-export const SLICE_DAYS = 6;
+export const SLICE_DAYS = 8;
 export const SAVE_KEY = "piggies-save-v2";
 export const BEDS = 2; // грядок
 export const YIELD = 3; // їжі з однієї грядки
