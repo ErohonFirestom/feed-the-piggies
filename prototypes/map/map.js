@@ -146,7 +146,7 @@ function onCanvasClick(e) {
 }
 
 window.addEventListener('keydown', (e) => {
-  const name = String(e['key']).toLowerCase();
+  const name = String(e.key).toLowerCase();
   if (name === 'tab') { e.preventDefault(); setMode(s.mode === 'click' ? 'wasd' : 'click'); return; }
   if (name === '1') return setMode('click');
   if (name === '2') return setMode('wasd');
@@ -159,7 +159,7 @@ window.addEventListener('keydown', (e) => {
   if (name.startsWith('arrow')) e.preventDefault();
   s.keys.add(name);
 });
-window.addEventListener('keyup', (e) => s.keys.delete(String(e['key']).toLowerCase()));
+window.addEventListener('keyup', (e) => s.keys.delete(String(e.key).toLowerCase()));
 window.addEventListener('blur', () => s.keys.clear());
 canvas.addEventListener('click', onCanvasClick);
 $('toggle').addEventListener('click', () => setMode(s.mode === 'click' ? 'wasd' : 'click'));

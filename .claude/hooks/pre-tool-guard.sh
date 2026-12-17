@@ -33,9 +33,26 @@ function pathhit(v,   rest, p, left, right, suf, last, n, parts) {
     rest = substr(rest, p + 4)
   }
   if (v ~ /(^|[^A-Za-z0-9_.-])secrets(\/|$|[^A-Za-z0-9_.-])/) return "secrets directory"
-  if (v ~ /\.(pem|key)($|[^A-Za-z0-9_])/) return "key file (.pem/.key)"
+  if (v ~ /\.pem($|[^A-Za-z0-9_])/) return "key file (.pem)"
+  if (keyfile(v)) return "key file (.key)"
   if (v ~ /(^|[^A-Za-z0-9_])id_(rsa|ed25519)/) return "SSH key file"
   return ""
+}
+# .key is also a common code property (e.key, event.key), so only file-like
+# names count: a path (/ or ~), a stem with a digit or dash, or a typical key name.
+# Known trade-offs: a bare "foo.key" passes (permissions.deny still covers Read),
+# and a sed s/x.key/.../ expression is blocked as a path: use another delimiter.
+function keyfile(v,   rest, path, stem) {
+  rest = v
+  while (match(rest, /[A-Za-z0-9_.\/~-]*\.key($|[^A-Za-z0-9_])/)) {
+    path = substr(rest, RSTART, RLENGTH); sub(/[^A-Za-z0-9_]$/, "", path)
+    if (path ~ /[\/~]/) return 1
+    stem = path; sub(/\.key$/, "", stem)
+    if (stem ~ /[-0-9]/) return 1
+    if (tolower(stem) ~ /(^|[._])(private|priv|server|client|tls|ssl|ca|cert|signing|secret|master|root|host|account|service|api|deploy|ssh)([._]|$)/) return 1
+    rest = substr(rest, RSTART + RLENGTH)
+  }
+  return 0
 }
 function check(tv, tq, ts, k, depth,   i, v, r, last, git, ct, push, rm, rr, ff, endopt, drop) {
   last = -1

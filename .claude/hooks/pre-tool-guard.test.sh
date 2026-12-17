@@ -39,6 +39,12 @@ for c in \
   'ls secrets' \
   'cat server.pem' \
   'cat private.key' \
+  'cat server.key' \
+  'cat ./foo.key' \
+  'cat certs/site.key' \
+  'cp tls-2026.key /tmp/x' \
+  'less ~/my.key' \
+  'cat private.key.bak' \
   'cat ~/.ssh/id_rsa' \
   'cat ~/.ssh/id_ed25519.pub' \
   'git commit -m "$(cat .env)"' \
@@ -66,6 +72,10 @@ for c in \
   'npm test' \
   'sh scripts/gate.sh' \
   "echo \"don't panic\"" \
+  'grep -n "e.key" prototypes/map/map.js' \
+  "sed -i '' 's|e.key|event.key|' src/main.js" \
+  'node -e "addEventListener(1, (e) => console.log(e.key.toLowerCase()))"' \
+  'grep -rn "obj.key\]" src' \
 ; do run 0 "$c"; done
 
 # --- fail closed ---
