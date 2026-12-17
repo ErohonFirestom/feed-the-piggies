@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createState, serialize, deserialize, save, load } from "../src/state.js";
-import { DAY_ENERGY, SAVE_KEY } from "../src/config.js";
+import * as config from "../src/config.js";
+
+const { DAY_ENERGY, SAVE_KEY, BEDS, START_FOOD, UNCLE_SEEDS } = config;
 
 const pigsData = [
   { id: "p1", name: "Свиня 1" },
@@ -34,9 +36,22 @@ test("createState дає стан дня 1 у фазі morning", () => {
 test("createState робить свиней живими, ситими і негодованими", () => {
   const state = createState(pigsData);
   assert.deepEqual(state.pigs, [
-    { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: false },
-    { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false },
+    { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: false, odd: false },
+    { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false, odd: false },
   ]);
+});
+
+test("createState дає їжу, насіння, порожні грядки, покору і продавця зі специфікації", () => {
+  const state = createState(pigsData);
+  assert.deepEqual(state.food, { clean: START_FOOD, strange: 0 });
+  assert.deepEqual(state.seeds, { clean: UNCLE_SEEDS, strange: 0 });
+  assert.equal(state.beds.length, BEDS);
+  assert.deepEqual(
+    state.beds,
+    Array.from({ length: BEDS }, () => ({ seed: null, plantedDay: null })),
+  );
+  assert.equal(state.obedience, 0);
+  assert.deepEqual(state.seller, { owed: false, package: false });
 });
 
 test("createState не змінює переданий масив pigsData", () => {
@@ -74,6 +89,33 @@ test("deserialize повертає null для об'єкта без diary", () =
   assert.equal(deserialize(JSON.stringify({ day: 1, pigs: [] })), null);
 });
 
+test("deserialize повертає null для стану v1 без нових ключів", () => {
+  const v1 = createState(pigsData);
+  for (const key of ["food", "seeds", "beds", "obedience", "seller"]) delete v1[key];
+  assert.equal(deserialize(JSON.stringify(v1)), null);
+});
+
+test("load повертає null, якщо під SAVE_KEY лежить стан без нових ключів", () => {
+  const storage = fakeStorage();
+  const old = createState(pigsData);
+  delete old.seller;
+  storage.setItem(SAVE_KEY, JSON.stringify(old));
+  assert.equal(load(storage), null);
+});
+
+test("збереження й завантаження зберігає насіння, грядки, покору і продавця", () => {
+  const storage = fakeStorage();
+  const state = createState(pigsData);
+  state.seeds = { clean: 3, strange: 4 };
+  state.beds[1] = { seed: "strange", plantedDay: 2 };
+  state.food = { clean: 0, strange: 5 };
+  state.obedience = 2;
+  state.seller = { owed: true, package: true };
+  state.pigs[0].odd = true;
+  save(state, storage);
+  assert.deepEqual(load(storage), state);
+});
+
 test("save пише серіалізований стан під SAVE_KEY", () => {
   const storage = fakeStorage();
   const state = createState(pigsData);
@@ -100,7 +142,10 @@ test("load зіпсованого запису повертає null", () => {
 });
 
 test("deserialize повертає null, якщо бракує будь-якого ключа стану", () => {
-  for (const key of ["phase", "energy", "tired", "knowledge", "diaryEdits", "choices"]) {
+  for (const key of [
+    "phase", "energy", "tired", "knowledge", "diaryEdits", "choices",
+    "food", "seeds", "beds", "obedience", "seller",
+  ]) {
     const broken = createState(pigsData);
     delete broken[key];
     assert.equal(deserialize(JSON.stringify(broken)), null, key);

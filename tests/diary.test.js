@@ -10,13 +10,21 @@ function makeState(overrides = {}) {
     tired: false,
     knowledge: 0,
     pigs: [
-      { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: true },
-      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: true },
-      { id: "p3", name: "Свиня 3", hunger: 1, alive: true, fedToday: false },
+      { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: true, odd: false },
+      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: true, odd: false },
+      { id: "p3", name: "Свиня 3", hunger: 1, alive: true, fedToday: false, odd: false },
     ],
     diary: [],
     diaryEdits: [],
     choices: {},
+    food: { clean: 6, strange: 0 },
+    seeds: { clean: 10, strange: 0 },
+    beds: [
+      { seed: null, plantedDay: null },
+      { seed: null, plantedDay: null },
+    ],
+    obedience: 0,
+    seller: { owed: false, package: false },
     ...overrides,
   };
 }

@@ -11,13 +11,21 @@ function makeState(overrides = {}) {
     tired: false,
     knowledge: 0,
     pigs: [
-      { id: "p1", name: "Свиня 1", hunger: 1, alive: true, fedToday: false },
-      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false },
-      { id: "p3", name: "Свиня 3", hunger: 2, alive: false, fedToday: false },
+      { id: "p1", name: "Свиня 1", hunger: 1, alive: true, fedToday: false, odd: false },
+      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false, odd: false },
+      { id: "p3", name: "Свиня 3", hunger: 2, alive: false, fedToday: false, odd: false },
     ],
     diary: [],
     diaryEdits: [],
     choices: {},
+    food: { clean: 6, strange: 0 },
+    seeds: { clean: 10, strange: 0 },
+    beds: [
+      { seed: null, plantedDay: null },
+      { seed: null, plantedDay: null },
+    ],
+    obedience: 0,
+    seller: { owed: false, package: false },
     ...overrides,
   };
 }
@@ -45,6 +53,42 @@ test("feedPig годує свиню: fedToday, hunger 0, energy мінус 1", (
   assert.equal(find(state, "p1").fedToday, true);
   assert.equal(find(state, "p1").hunger, 0);
   assert.equal(state.energy, DAY_ENERGY - 1);
+});
+
+test("feedPig споживає чисту їжу і не чіпає strange, поки є clean", () => {
+  const { state } = feedPig(makeState({ food: { clean: 2, strange: 3 } }), "p1");
+  assert.deepEqual(state.food, { clean: 1, strange: 3 });
+  assert.equal(find(state, "p1").odd, false);
+});
+
+test("feedPig споживає strange, коли clean нема, і ставить odd = true", () => {
+  const { state, ok } = feedPig(makeState({ food: { clean: 0, strange: 2 } }), "p1");
+  assert.equal(ok, true);
+  assert.deepEqual(state.food, { clean: 0, strange: 1 });
+  assert.equal(find(state, "p1").odd, true);
+});
+
+test("odd лишається true назавжди, навіть коли свиню потім годують чистим", () => {
+  let state = makeState({ food: { clean: 0, strange: 1 } });
+  state = feedPig(state, "p1").state;
+  state = applyHunger(state);
+  state.food = { clean: 5, strange: 0 };
+  state.phase = "day";
+  state = feedPig(state, "p1").state;
+  assert.equal(find(state, "p1").odd, true);
+});
+
+test("feedPig без їжі дає ok false і той самий об'єкт", () => {
+  const before = makeState({ food: { clean: 0, strange: 0 } });
+  const result = feedPig(before, "p1");
+  assert.equal(result.ok, false);
+  assert.equal(result.state, before);
+});
+
+test("feedPig з останньою одиницею їжі годує і лишає food 0", () => {
+  const { state, ok } = feedPig(makeState({ food: { clean: 1, strange: 0 } }), "p1");
+  assert.equal(ok, true);
+  assert.deepEqual(state.food, { clean: 0, strange: 0 });
 });
 
 test("feedPig не змінює переданий стан", () => {

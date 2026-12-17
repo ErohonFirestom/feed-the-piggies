@@ -11,12 +11,20 @@ function makeState(overrides = {}) {
     tired: false,
     knowledge: 0,
     pigs: [
-      { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: true },
-      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false },
+      { id: "p1", name: "Свиня 1", hunger: 0, alive: true, fedToday: true, odd: false },
+      { id: "p2", name: "Свиня 2", hunger: 0, alive: true, fedToday: false, odd: false },
     ],
     diary: [],
     diaryEdits: [],
     choices: {},
+    food: { clean: 6, strange: 0 },
+    seeds: { clean: 10, strange: 0 },
+    beds: [
+      { seed: null, plantedDay: null },
+      { seed: null, plantedDay: null },
+    ],
+    obedience: 0,
+    seller: { owed: false, package: false },
     ...overrides,
   };
 }
@@ -112,4 +120,29 @@ test("nextDay з дня SLICE_DAYS - 1 ще дає morning", () => {
   const state = nextDay(makeState({ phase: "night", day: SLICE_DAYS - 1 }));
   assert.equal(state.day, SLICE_DAYS);
   assert.equal(state.phase, "morning");
+});
+
+test("межі зрізу: дні 3, 4 і 5 ще не кінець", () => {
+  for (const day of [3, 4, 5]) {
+    const state = nextDay(makeState({ phase: "night", day: day - 1 }));
+    assert.equal(state.day, day);
+    assert.equal(state.phase, "morning", `день ${day}`);
+  }
+});
+
+test("межі зрізу: після ночі дня 6 фаза end, день 7", () => {
+  const state = nextDay(makeState({ phase: "night", day: 6 }));
+  assert.equal(state.day, 7);
+  assert.equal(state.phase, "end");
+});
+
+test("nextDay не чіпає їжу, насіння, грядки, покору і продавця", () => {
+  const before = makeState({ phase: "night" });
+  before.beds[0] = { seed: "clean", plantedDay: 1 };
+  before.seller = { owed: true, package: false };
+  before.obedience = 1;
+  const after = nextDay(before);
+  for (const key of ["food", "seeds", "beds", "obedience", "seller"]) {
+    assert.deepEqual(after[key], before[key], key);
+  }
 });
