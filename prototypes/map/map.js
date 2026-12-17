@@ -27,6 +27,10 @@ const solids = [...LOCATIONS.map((l) => l.rect), ...OBSTACLES.map((o) => o.rect)
 const $ = (id) => document.getElementById(id);
 const canvas = $('map');
 const ctx = canvas.getContext('2d');
+// Внутрішня роздільність = логічна × scale (ціле, мін. 3), щоб текст не милився.
+const SCALE = Math.max(3, Math.round(3 * (window.devicePixelRatio || 1)));
+canvas.width = W * SCALE;
+canvas.height = H * SCALE;
 
 const hits = (x, y, r) => x < r[0] + r[2] && x + SIZE > r[0] && y < r[1] + r[3] && y + SIZE > r[1];
 const blocked = (x, y) => x < 0 || y < 0 || x + SIZE > W || y + SIZE > H || solids.some((r) => hits(x, y, r));
@@ -72,8 +76,8 @@ function update(dt, now) {
   const step = SPEED * dt;
   if (s.mode === 'wasd') {
     const k = s.keys;
-    const dx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
-    const dy = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
+    const dx = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0);
+    const dy = (k.has('down') ? 1 : 0) - (k.has('up') ? 1 : 0);
     if (dx || dy) {
       markStarted(now);
       const len = Math.hypot(dx, dy);
@@ -102,17 +106,23 @@ function rect(r, color) {
 }
 
 function draw() {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   rect([0, 0, W, H], PAL.grass);
   rect([0, 66, W, 8], PAL.path); // дорога в село
   for (const l of LOCATIONS) rect(l.rect, l.color);
   for (let i = 0; i < 4; i++) rect([24 + i * 15, 118, 10, 36], PAL.crop);
   for (const o of OBSTACLES) rect(o.rect, o.color);
   for (const p of PIGS) rect([p[0], p[1], 6, 6], PAL.pig);
-  ctx.font = '8px monospace';
-  ctx.fillStyle = PAL.label;
-  for (const l of LOCATIONS) ctx.fillText(l.name, l.rect[0] + 2, l.rect[1] + l.rect[3] + (l.id === 'garden' ? -2 : 9));
-  ctx.fillText('→ село', 270, 62);
   rect([Math.round(s.x), Math.round(s.y), SIZE, SIZE], PAL.player);
+  // Текст у повній роздільності: без трансформу, координати × SCALE.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `${Math.round(8 * SCALE)}px monospace`;
+  ctx.fillStyle = PAL.label;
+  for (const l of LOCATIONS) {
+    ctx.fillText(l.name, (l.rect[0] + 2) * SCALE, (l.rect[1] + l.rect[3] + (l.id === 'garden' ? -2 : 9)) * SCALE);
+  }
+  ctx.fillText('→ село', 270 * SCALE, 62 * SCALE);
 }
 
 function renderUi() {
@@ -145,21 +155,25 @@ function onCanvasClick(e) {
   }
 }
 
+// e.code: фізична клавіша, не залежить від розкладки (кирилиця тощо).
+const MOVE = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+
 window.addEventListener('keydown', (e) => {
-  const name = String(e.key).toLowerCase();
-  if (name === 'tab') { e.preventDefault(); setMode(s.mode === 'click' ? 'wasd' : 'click'); return; }
-  if (name === '1') return setMode('click');
-  if (name === '2') return setMode('wasd');
-  if (name === 'escape') return exitLoc();
-  if (name === 'e' && s.mode === 'wasd' && !s.inside) {
+  const code = e.code;
+  if (code === 'Tab') { e.preventDefault(); setMode(s.mode === 'click' ? 'wasd' : 'click'); return; }
+  if (code === 'Digit1' || code === 'Numpad1') return setMode('click');
+  if (code === 'Digit2' || code === 'Numpad2') return setMode('wasd');
+  if (code === 'Escape') return exitLoc();
+  if (code === 'KeyE' && s.mode === 'wasd' && !s.inside) {
     const loc = nearLocation();
     if (loc) enter(loc);
     return;
   }
-  if (name.startsWith('arrow')) e.preventDefault();
-  s.keys.add(name);
+  if (code.startsWith('Arrow')) e.preventDefault();
+  if (MOVE[code]) s.keys.add(MOVE[code]);
 });
-window.addEventListener('keyup', (e) => s.keys.delete(String(e.key).toLowerCase()));
+window.addEventListener('keyup', (e) => { if (MOVE[e.code]) s.keys.delete(MOVE[e.code]); });
 window.addEventListener('blur', () => s.keys.clear());
 canvas.addEventListener('click', onCanvasClick);
 $('toggle').addEventListener('click', () => setMode(s.mode === 'click' ? 'wasd' : 'click'));
