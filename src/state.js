@@ -1,7 +1,8 @@
-import { DAY_ENERGY, SAVE_KEY } from "./config.js";
+import { DAY_ENERGY, SAVE_KEY, BEDS, START_FOOD, UNCLE_SEEDS } from "./config.js";
 
 const STATE_KEYS = [
   "day", "phase", "energy", "tired", "knowledge", "pigs", "diary", "diaryEdits", "choices",
+  "food", "seeds", "beds", "obedience", "seller",
 ];
 
 export function createState(pigsData) {
@@ -17,10 +18,16 @@ export function createState(pigsData) {
       hunger: 0,
       alive: true,
       fedToday: false,
+      odd: false,
     })),
     diary: [],
     diaryEdits: [],
     choices: {},
+    food: { clean: START_FOOD, strange: 0 },
+    seeds: { clean: UNCLE_SEEDS, strange: 0 },
+    beds: Array.from({ length: BEDS }, () => ({ seed: null, plantedDay: null })),
+    obedience: 0,
+    seller: { owed: false, package: false },
   };
 }
 

@@ -1,5 +1,11 @@
-export const DAY_ENERGY = 5; // дій за день
-export const TIRED_ENERGY = 3; // дій після втручання вночі
+export const DAY_ENERGY = 9; // дій за день
+export const TIRED_ENERGY = 6; // дій після втручання вночі
 export const HUNGER_MAX = 3; // голод не росте вище
-export const SLICE_DAYS = 3;
-export const SAVE_KEY = "piggies-save-v1";
+export const SLICE_DAYS = 6;
+export const SAVE_KEY = "piggies-save-v2";
+export const BEDS = 2; // грядок
+export const YIELD = 3; // їжі з однієї грядки
+export const START_FOOD = 6; // запас корму на старті
+export const UNCLE_SEEDS = 10; // чисте насіння дядька: 2 грядки × 5 днів
+export const SELLER_SEEDS = 4; // скільки дивного насіння дає продавець
+export const VILLAGE_COST = 2; // енергії на дорогу в село
