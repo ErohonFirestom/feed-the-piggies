@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: мапа ферми</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas id="map" width="320" height="180" aria-label="Мапа ферми"></canvas>
+  <aside>
+    <section id="test">
+      <p>Режим: <b id="mode"></b></p>
+      <button id="toggle" type="button">Перемкнути (Tab / 1 / 2)</button>
+      <p>Час: <b id="timer">0.0 с</b> <span id="done"></span></p>
+      <p>Відвідано: <b id="visited">0/4</b></p>
+      <button id="reset" type="button">Скинути</button>
+    </section>
+    <section id="panel" hidden>
+      <p id="panel-text"></p>
+      <button id="exit" type="button">Вийти (Esc)</button>
+    </section>
+    <p id="hint"></p>
+  </aside>
+</main>
+<script type="module" src="map.js"></script>
+</body>
+</html>

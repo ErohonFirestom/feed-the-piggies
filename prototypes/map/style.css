@@ -1,0 +1,9 @@
+body { margin: 0; background: #14110f; color: #cfc6b4; font: 14px/1.4 monospace; }
+main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; justify-content: center; }
+canvas { width: 960px; max-width: 100%; image-rendering: pixelated; border: 2px solid #3a322a; cursor: pointer; }
+aside { width: 240px; }
+section { background: #1f1a16; border: 1px solid #3a322a; padding: 8px; margin-bottom: 12px; }
+button { background: #3a322a; color: #cfc6b4; border: 1px solid #5a4e40; padding: 4px 8px; font: inherit; cursor: pointer; }
+button:hover { background: #4a3f34; }
+#hint { color: #8a7f6c; }
+#done { color: #8fae6a; }
