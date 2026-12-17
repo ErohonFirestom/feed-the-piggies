@@ -122,17 +122,20 @@ test("nextDay з дня SLICE_DAYS - 1 ще дає morning", () => {
   assert.equal(state.phase, "morning");
 });
 
-test("межі зрізу: дні 3, 4 і 5 ще не кінець", () => {
-  for (const day of [3, 4, 5]) {
+test("межі зрізу: дні 3-8 ще не кінець", () => {
+  for (const day of [3, 4, 5, 6, 7, 8]) {
     const state = nextDay(makeState({ phase: "night", day: day - 1 }));
     assert.equal(state.day, day);
     assert.equal(state.phase, "morning", `день ${day}`);
   }
 });
 
-test("межі зрізу: після ночі дня 6 фаза end, день 7", () => {
-  const state = nextDay(makeState({ phase: "night", day: 6 }));
-  assert.equal(state.day, 7);
+test("межі зрізу: після ночі дня 7 ще morning, а після ночі дня 8 фаза end, день 9", () => {
+  const day7 = nextDay(makeState({ phase: "night", day: 7 }));
+  assert.equal(day7.day, 8);
+  assert.equal(day7.phase, "morning");
+  const state = nextDay(makeState({ phase: "night", day: 8 }));
+  assert.equal(state.day, 9);
   assert.equal(state.phase, "end");
 });
 

@@ -6,6 +6,7 @@ import { feedPig, alivePigs } from "../src/pigs.js";
 import { writeEntry, readEntry, formatEntry } from "../src/diary.js";
 import { eventForNight, resolveEvent } from "../src/night.js";
 import { beginDay, endDay, goToSleep, nextDay } from "../src/day.js";
+import { visitSeller, deliverPackage } from "../src/seller.js";
 import * as config from "../src/config.js";
 
 const { DAY_ENERGY, TIRED_ENERGY, SLICE_DAYS, BEDS, UNCLE_SEEDS } = config;
@@ -149,7 +150,7 @@ test("після дня 3 зріз ще триває: день 4, фаза morni
   assert.equal(state.phase, "morning");
 });
 
-test("після дня 6 зріз закінчується: день SLICE_DAYS + 1, фаза end", () => {
+test("після дня 8 зріз закінчується: день SLICE_DAYS + 1, фаза end", () => {
   let state = richState();
   state = playDay(state, { feedCount: 5 });
   state = playDay(state, { feedCount: 5, choice: "intervene" });
@@ -157,17 +158,17 @@ test("після дня 6 зріз закінчується: день SLICE_DAYS
     assert.equal(state.phase, "morning", `день ${i}`);
     state = playDay(state, { feedCount: 3 });
   }
-  assert.equal(SLICE_DAYS, 6);
+  assert.equal(SLICE_DAYS, 8);
   assert.equal(state.day, SLICE_DAYS + 1);
   assert.equal(state.phase, "end");
 });
 
-test("вранці дня 6 брехня дня 3 досі діє, а оригінали гравця цілі", () => {
+test("вранці дня 8 брехня дня 3 досі діє, а оригінали гравця цілі", () => {
   let state = richState();
   state = playDay(state, { feedCount: 5, note: "один" });
   state = playDay(state, { feedCount: 5, choice: "intervene", note: "два" });
-  for (let i = 3; i < 6; i += 1) state = playDay(state, { feedCount: 3 });
-  assert.equal(state.day, 6);
+  for (let i = 3; i < 8; i += 1) state = playDay(state, { feedCount: 3 });
+  assert.equal(state.day, 8);
   assert.equal(readEntry(state, 1, lies).torn, true);
   assert.equal(readEntry(state, 2, lies).fed, 4);
   assert.deepEqual(state.diary.slice(0, 2), [
@@ -190,11 +191,12 @@ test("день 2 без жодної нагодованої свині: вран
 // Грає день городника: збирає готові грядки, садить чисте насіння в порожні
 // (якщо воно є), годує всіх живих свиней. Повертає стан наприкінці фази day.
 async function gardenerDay(start, { keepSeed }) {
+  // keepSeed: boolean для всіх грядок або масив по грядках.
   // Динамічний імпорт: старі перевірки газлайтнінгу не залежать від наявності garden.js.
   const { plantBed, bedReady, harvestBed } = await import("../src/garden.js");
   let state = beginDay(start);
   for (let i = 0; i < BEDS; i += 1) {
-    if (bedReady(state, i)) state = harvestBed(state, i, keepSeed).state;
+    if (bedReady(state, i)) state = harvestBed(state, i, Array.isArray(keepSeed) ? keepSeed[i] : keepSeed).state;
   }
   for (let i = 0; i < BEDS; i += 1) {
     state = plantBed(state, i, "clean").state;
@@ -246,14 +248,46 @@ test("прохід без насіння на запас: UNCLE_SEEDS виста
   assert.equal(planted.ok, false);
 });
 
-test("прохід «лишаю на насіння»: на день 6 чисте насіння є", async () => {
+test("прохід «одна грядка з двох на насіння»: чисте насіння не закінчується до кінця зрізу", async () => {
   let state = createState(pigsData);
-  for (let day = 1; day <= 5; day += 1) {
-    state = finishDay(await gardenerDay(state, { keepSeed: true }), "ignore");
+  for (let day = 1; day < SLICE_DAYS; day += 1) {
+    state = finishDay(await gardenerDay(state, { keepSeed: [true, false] }), "intervene");
+    // сталий запас: щодня +2 з грядки на насіння, -2 на посадку
+    assert.equal(state.seeds.clean, UNCLE_SEEDS - BEDS, `ранок дня ${state.day}`);
   }
-  assert.equal(state.day, 6);
-  assert.ok(state.seeds.clean > 0, `чистого насіння: ${state.seeds.clean}`);
+  assert.equal(state.day, SLICE_DAYS);
   assert.equal(state.seeds.strange, 0);
+});
+
+test("прохід «одна грядка з двох на насіння»: корму 3 на день не вистачає на 5 свиней, тиск є", async () => {
+  let state = createState(pigsData);
+  state = finishDay(await gardenerDay(state, { keepSeed: [true, false] }), "intervene");
+  assert.equal(state.day, 2);
+  assert.equal(alivePigs(state).length, 5);
+  assert.equal(state.food.clean, 1, "стартові 6 - 5 нагодованих свиней дня 1");
+  state = await gardenerDay(state, { keepSeed: [true, false] });
+  // день 2: 1 залишок + YIELD з однієї грядки = 4 порції на 5 свиней
+  assert.equal(state.food.clean, 0);
+  assert.equal(alivePigs(state).filter((p) => p.fedToday).length, 4);
+  assert.equal(alivePigs(state).every((p) => p.fedToday), false);
+});
+
+test("гравець іде до продавця на день 6: gives, потім asks, потім deliverPackage дає покору 1", () => {
+  let state = richState();
+  state = playDay(state, { feedCount: 5 });
+  state = playDay(state, { feedCount: 5, choice: "intervene" });
+  for (let i = 3; i < 6; i += 1) state = playDay(state, { feedCount: 3 });
+  assert.equal(state.day, 6);
+  state = beginDay(state);
+  const first = visitSeller(state);
+  assert.equal(first.outcome, "gives");
+  assert.equal(first.state.seeds.strange, 4);
+  const second = visitSeller(first.state);
+  assert.equal(second.outcome, "asks");
+  assert.equal(second.state.seller.package, true);
+  const delivered = deliverPackage(second.state);
+  assert.equal(delivered.outcome, "delivered");
+  assert.equal(delivered.state.obedience, 1);
 });
 
 test("корм від городу тримає свиней ситими: після збору їжа не від'ємна, свині годовані щодня", async () => {

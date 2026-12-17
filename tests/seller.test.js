@@ -175,3 +175,15 @@ test("deliverPackage не змінює переданий стан і не чі�
   assert.deepEqual(before, copy);
   assert.deepEqual(state.seeds, before.seeds);
 });
+
+test("data/seller.json: тексти gives, asks, waiting, delivered - непорожні рядки", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const url = new URL("../data/seller.json", import.meta.url);
+  assert.equal(existsSync(url), true, "data/seller.json відсутній");
+  const data = JSON.parse(readFileSync(url, "utf8"));
+  assert.deepEqual(Object.keys(data).sort(), ["asks", "delivered", "gives", "waiting"]);
+  for (const key of Object.keys(data)) {
+    assert.equal(typeof data[key], "string", key);
+    assert.ok(data[key].trim().length > 0, key);
+  }
+});

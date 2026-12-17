@@ -29,8 +29,8 @@ test("HUNGER_MAX дорівнює 3", () => {
   assert.equal(HUNGER_MAX, 3);
 });
 
-test("SLICE_DAYS дорівнює 6", () => {
-  assert.equal(SLICE_DAYS, 6);
+test("SLICE_DAYS дорівнює 8", () => {
+  assert.equal(SLICE_DAYS, 8);
 });
 
 test("SAVE_KEY дорівнює piggies-save-v2", () => {

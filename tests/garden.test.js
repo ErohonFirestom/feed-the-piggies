@@ -152,12 +152,12 @@ test("harvestBed додає до наявної їжі, а не замінює �
   assert.deepEqual(state.food, { clean: 2 + YIELD, strange: 1 });
 });
 
-test("harvestBed з keepSeed дає YIELD - 1 їжі і +1 насіння того ж типу", () => {
+test("harvestBed з keepSeed === true: уся грядка йде на насіння (+2), корму 0", () => {
   const before = makeState({ day: 3, beds: [planted("clean", 2), { ...EMPTY }] });
   const { state, ok } = harvestBed(before, 0, true);
   assert.equal(ok, true);
-  assert.deepEqual(state.food, { clean: YIELD - 1, strange: 0 });
-  assert.deepEqual(state.seeds, { clean: before.seeds.clean + 1, strange: before.seeds.strange });
+  assert.deepEqual(state.food, { clean: 0, strange: 0 });
+  assert.deepEqual(state.seeds, { clean: before.seeds.clean + 2, strange: before.seeds.strange });
   assert.deepEqual(state.beds[0], EMPTY);
   assert.equal(state.energy, DAY_ENERGY - 1);
 });
@@ -171,9 +171,19 @@ test("harvestBed: дивне насіння дає лише дивну їжу", 
 test("harvestBed з keepSeed на дивній грядці повертає лише дивне насіння", () => {
   const before = makeState({ day: 3, beds: [{ ...EMPTY }, planted("strange", 1)] });
   const { state } = harvestBed(before, 1, true);
-  assert.deepEqual(state.food, { clean: 0, strange: YIELD - 1 });
-  assert.deepEqual(state.seeds, { clean: before.seeds.clean, strange: before.seeds.strange + 1 });
+  assert.deepEqual(state.food, { clean: 0, strange: 0 });
+  assert.deepEqual(state.seeds, { clean: before.seeds.clean, strange: before.seeds.strange + 2 });
 });
+
+for (const value of ["false", "true", 1, undefined, null]) {
+  test(`harvestBed з keepSeed ${JSON.stringify(value) ?? "undefined"} (не строго true) - звичайний збір YIELD у корм`, () => {
+    const before = makeState({ day: 3, beds: [planted("clean", 2), { ...EMPTY }] });
+    const { state, ok } = harvestBed(before, 0, value);
+    assert.equal(ok, true);
+    assert.deepEqual(state.food, { clean: YIELD, strange: 0 });
+    assert.deepEqual(state.seeds, before.seeds);
+  });
+}
 
 test("harvestBed неготової грядки (посаджено сьогодні) дає ok false і той самий об'єкт", () => {
   const before = makeState({ day: 2, beds: [planted("clean", 2), { ...EMPTY }] });
