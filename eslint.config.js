@@ -6,7 +6,7 @@ export default [
   { ignores: ["node_modules/", "dist/", ".claude/snapshots/", ".claude/worktrees/"] },
   js.configs.recommended,
   {
-    files: ["src/**/*.js"],
+    files: ["src/**/*.js", "prototypes/**/*.js"],
     languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: globals.browser },
   },
   {
