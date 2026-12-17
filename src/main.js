@@ -56,9 +56,10 @@ function seedDays() {
   return Math.floor((state.seeds.clean + state.seeds.strange) / BEDS);
 }
 
-function foodDays() {
-  const pigs = alivePigs(state).length;
-  return pigs === 0 ? Infinity : Math.floor((state.food.clean + state.food.strange) / pigs);
+function foodShort() {
+  if (state.phase !== "day") return false;
+  const hungry = alivePigs(state).filter((pig) => !pig.fedToday).length;
+  return state.food.clean + state.food.strange < hungry;
 }
 
 // Чому дія не вдалася: порожня відповідь, якщо причина не в ресурсах.
@@ -84,7 +85,7 @@ function renderStatus() {
   ];
   if (state.seller.package) parts.push("Пакунок");
   if (seedDays() <= 2) parts.push(`Насіння на ${seedDays()} дн.`);
-  if (foodDays() <= 2) parts.push(`Корму на ${foodDays()} дн.`);
+  if (foodShort()) parts.push("Корму не вистачить на всіх");
   status.textContent = parts.join("  ·  ");
 }
 
@@ -115,7 +116,7 @@ function renderFarm() {
     square.style.filter = `brightness(${1 - (0.5 * pig.hunger) / HUNGER_MAX})`;
     if (pig.odd) square.classList.add("odd");
     if (pig.fedToday) square.classList.add("fed");
-    square.disabled = !canFeed || pig.fedToday || state.energy <= 0 || state.food.clean + state.food.strange <= 0;
+    square.disabled = !canFeed || pig.fedToday; // ненагодована свиня клікабельна: при відмові показуємо причину
     square.onclick = (event) => { event.stopPropagation(); act(feedPig(state, pig.id), "feed"); };
     pen.append(square);
   }
@@ -188,7 +189,6 @@ function renderDayPanel(panel) {
     panel.append(...paragraphs(lines));
     return;
   }
-  if (notice) panel.append(el("p", { textContent: notice }));
   panel.append(el("p", { textContent: "Нагодуйте свиней. Коли закінчите, лягайте спати." }));
 }
 
@@ -259,7 +259,10 @@ function render() {
   const panel = $("panel");
   panel.replaceChildren();
   if (state.phase === "morning") renderMorning(panel);
-  else if (state.phase === "day") renderDayPanel(panel);
+  else if (state.phase === "day") {
+    if (notice) panel.append(el("p", { className: "notice", textContent: notice }));
+    renderDayPanel(panel);
+  }
   else if (state.phase === "write") renderWrite(panel);
   else if (state.phase === "night") renderNight(panel);
   else panel.append(el("p", { textContent: "Кінець зрізу. Що ви помітили?" }), button("Нова гра", newGame));
