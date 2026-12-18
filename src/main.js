@@ -48,8 +48,9 @@ function paragraphs(lines) {
   return lines.map((line) => el("p", { textContent: line }));
 }
 
-function seedWord(type) {
-  return type === "strange" ? "насіння продавця" : "насіння дядька";
+// Пакетик без тексту: тип видно лише ледь помітним відтінком (ADR-006).
+function seedPacket(type) {
+  return el("span", { className: `packet ${type}`, role: "img", ariaLabel: "пакетик насіння" });
 }
 
 function seedDays() {
@@ -80,13 +81,13 @@ function renderStatus() {
     `День ${state.day}`,
     `Енергія ${state.energy}`,
     `Корм: ${state.food.clean + state.food.strange}`,
-    `Насіння дядька: ${state.seeds.clean}`,
-    `Насіння продавця: ${state.seeds.strange}`,
+    `Насіння: ${state.seeds.clean + state.seeds.strange}`,
   ];
   if (state.seller.package) parts.push("Пакунок");
   if (seedDays() <= 2) parts.push(`Насіння на ${seedDays()} дн.`);
   if (foodShort()) parts.push("Корму не вистачить на всіх");
-  status.textContent = parts.join("  ·  ");
+  const packets = ["clean", "strange"].filter((type) => state.seeds[type] >= 1).map(seedPacket);
+  status.replaceChildren(parts.join("  ·  ") + " ", ...packets);
 }
 
 function act(result, kind) {
@@ -165,11 +166,13 @@ function renderDayPanel(panel) {
       panel.append(el("p", { textContent: "Порожня грядка." }));
       for (const type of ["clean", "strange"]) {
         if (state.seeds[type] <= 0) continue;
-        panel.append(button(`Посадити: ${seedWord(type)}`, () => {
+        const plant = button("Посадити ", () => {
           const result = plantBed(state, view.index, type);
           if (result.ok) dayPanel = null;
           act(result, "plant");
-        }));
+        });
+        plant.append(seedPacket(type));
+        panel.append(plant);
       }
       if (state.seeds.clean + state.seeds.strange <= 0) panel.append(el("p", { textContent: "Насіння нема." }));
     } else if (!bedReady(state, view.index)) {

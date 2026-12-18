@@ -27,3 +27,6 @@ textarea { width: 100%; min-height: 90px; font: inherit; font-size: 18px; backgr
 .sq.bed-plot.strange { background: #6a8a40; }
 .sq.bed-plot.growing { opacity: 0.7; }
 .sq.road { background: #8a7a55; color: #111; }
+.packet { display: inline-block; width: 12px; height: 12px; margin-left: 4px; vertical-align: middle; }
+.packet.clean { background: #c8b98c; }
+.packet.strange { background: #c8bb8a; }
