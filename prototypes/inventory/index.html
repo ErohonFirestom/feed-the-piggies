@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: рюкзак і дві руки</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <h1>Рюкзак і дві руки</h1>
+  <p class="note">Перетягуй предмети мишею. Під час перетягування R обертає предмет. Мішок 2×2 займає обидві руки. Натисни «Почати цикл», нагодуй 3 свиней і засій 2 грядки (лопата, граблі, насіння).</p>
+  <div class="layout">
+    <section class="left">
+      <h2>Рюкзак 6×4</h2>
+      <div id="bag" class="bag" data-zone="bag"></div>
+      <h2>Руки</h2>
+      <div class="hands">
+        <div id="handL" class="hand" data-zone="hand" data-side="L"></div>
+        <div id="handR" class="hand" data-zone="hand" data-side="R"></div>
+      </div>
+      <h2>На землі</h2>
+      <div id="ground" class="ground" data-zone="ground"></div>
+    </section>
+    <section class="right">
+      <h2>Сцена</h2>
+      <div id="scene" class="scene"></div>
+      <p id="msg" class="msg">Бери предмет у руку й клікай по свині чи грядці.</p>
+      <div class="panel">
+        <button id="start" type="button">Почати цикл / скинути</button>
+        <p>Стан: <span id="state">не почато</span></p>
+        <p>Дій: <span id="actions">0</span> (перетягувань <span id="drags">0</span>, кліків <span id="clicks">0</span>), обертань: <span id="rots">0</span></p>
+        <p>Час: <span id="time">0.0</span> с</p>
+        <p class="note">Мінімум без перекладання: 9 кліків на сцені плюс по одному перетягуванню в руку на кожен потрібний предмет.</p>
+        <h3>Останні цикли</h3>
+        <ol id="results"></ol>
+      </div>
+    </section>
+  </div>
+  <p><a href="../">← до прототипів</a></p>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
