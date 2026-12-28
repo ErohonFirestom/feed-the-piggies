@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: сцена забою</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <h1>Сцена забою</h1>
+  <p class="note">Без звуку. Кожен крок робиш сам, пропустити чи прискорити його не можна.</p>
+  <canvas id="c" width="800" height="480"></canvas>
+  <p id="msg" class="msg"></p>
+  <p id="hint" class="note"></p>
+  <button id="next" type="button" hidden>Закінчити</button>
+  <section id="end" hidden>
+    <h2>Кінець</h2>
+    <p>Час сцени: <span id="endTime"></span> с</p>
+    <p>Промахів: <span id="endMiss"></span></p>
+    <p>М'яса: <span id="endMeat"></span> (заглушка)</p>
+    <p id="endLine"></p>
+    <button id="again" type="button">Ще раз</button>
+  </section>
+  <p><a href="../">← до прототипів</a></p>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

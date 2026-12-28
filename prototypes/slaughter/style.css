@@ -1,0 +1,12 @@
+body { margin: 0; background: #0f0d0c; color: #cfc6ba; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; user-select: none; }
+main { max-width: 830px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; }
+h2 { font-size: 16px; }
+.note { color: #7d7364; }
+a { color: #b0788a; }
+canvas { display: block; width: 100%; max-width: 800px; height: auto; background: #1a1613; border: 1px solid #2e2823; cursor: crosshair; touch-action: none; }
+.msg { min-height: 24px; margin: 10px 0 2px; color: #d8cfc2; font-size: 18px; }
+#hint { margin: 2px 0 10px; }
+button { background: #2a2420; color: #cfc6ba; border: 1px solid #4a4038; padding: 8px 14px; font: inherit; cursor: pointer; }
+button:hover { background: #342c26; }
+#end { margin-top: 12px; padding: 12px 16px; border: 1px solid #3a2a2a; background: #1a1313; }
